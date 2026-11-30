@@ -27,8 +27,16 @@ assets = {n: enc(n, h) for n, h in USE.items()}
 src = (HERE / 'daken-race.src.html').read_text()
 assert '"__ASSETS__"' in src
 out = src.replace('"__ASSETS__"', json.dumps(assets, separators=(',', ':')))
-(HERE / 'daken-race.html').write_text(out)
-print(f'daken-race.html: {len(out) / 1024:.0f} KB')
+# GoatCounter (cookieless analytics) goes into the GitHub Pages build only, never the artifact.
+# Set GC_CODE to the site code from https://<code>.goatcounter.com; empty = no analytics.
+GC_CODE = ''
+page = out
+if GC_CODE:
+    tag = f'<script data-goatcounter="https://{GC_CODE}.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>\n'
+    assert '</head>' in page
+    page = page.replace('</head>', tag + '</head>', 1)
+(HERE / 'daken-race.html').write_text(page)
+print(f'daken-race.html: {len(page) / 1024:.0f} KB' + (f' (GoatCounter: {GC_CODE})' if GC_CODE else ' (no analytics)'))
 
 # Artifact variant: the publish skeleton adds doctype/html/head/body, so strip ours.
 import re

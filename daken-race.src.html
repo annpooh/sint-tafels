@@ -329,6 +329,25 @@ const S = (() => {
 })();
 function save(){ try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} }
 
+/* ---------- analytics: GoatCounter events (no cookies; only on the Pages build, see build.py) ---------- */
+function track(path, title){
+  try { const gc = window.goatcounter; if (gc && gc.count) gc.count({path, title: title || path, event: true}); } catch (e) {}
+}
+const BTN_EV = {goBtn:'start-nacht', againBtn:'eind/nog-een-nacht', homeBtn:'eind/naar-huis', pauseBtn:'pauze',
+  resumeBtn:'pauze/verder', stopBtn:'pauze/stoppen', kStop:'klim/stop', kAgain:'klim/nog-een-keer', kHome:'klim/naar-huis'};
+function btnEvent(b){
+  const d = b.dataset;
+  if (d.p) return 'kies-piet/' + d.p;
+  if (d.t) return `tafel/${d.t}/${S.sel.includes(+d.t) ? 'uit' : 'aan'}`;
+  if (d.q) return 'snelkeuze/' + d.q;
+  if (d.m) return 'speelwijze/' + d.m;
+  if (d.k) return 'bonus/' + ({play:'spelen', yes:'ja-betalen', no:'nee'}[d.k] || d.k);
+  if (b.id === 'sndBtn') return 'geluid/' + (S.sound ? 'uit' : 'aan');
+  return BTN_EV[b.id] || 'knop/' + (b.id || b.textContent.trim().slice(0, 30));
+}
+// capture phase: runs before each button's own handler, so toggles report the state they switch TO
+document.addEventListener('click', e => { const b = e.target.closest('button'); if (b) track(btnEvent(b)); }, true);
+
 /* ---------- sound (effects only) ---------- */
 let AC = null;
 function tone(f, d = .12, type = 'sine', v = .14, when = 0){
@@ -510,6 +529,7 @@ function answer(g, k){
   if (!G || paused || g !== cur() || !g.shown) return;
   const v = g.q.opts[k], ok = v === g.q.ans;
   if (g.state === 'open') {
+    track(`antwoord/${ok ? 'goed' : 'fout'}/${g.q.t}x${g.q.b}`, `${g.q.shown} = ${v}${ok ? '' : ` (goed: ${g.q.ans})`}`);
     g.state = 'busy'; hint('');
     g.houses.forEach(h => h.el.classList.add('off'));
     sfx.toss();
@@ -573,6 +593,7 @@ function endNight(){
   G.over = true;
   const d = G.del, n = G.n, stars = d >= n - 1 ? 3 : d >= n - 4 ? 2 : d >= n - 8 ? 1 : 0;
   S.nights++; S.best[G.mode] = Math.max(S.best[G.mode] || 0, d); save();
+  track(`nacht-klaar/${G.mode}/${stars}-sterren`, `${d} van ${n} goed, +${G.earned} pepernoten, reeks ${G.best}`);
   setTimeout(() => {
     if (!G) return;
     sfx.end();
@@ -770,7 +791,7 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Escape') $('#pauseBtn').click();
   } else if (paused && e.key === 'Escape') $('#resumeBtn').click();
 });
-document.addEventListener('visibilitychange', () => { if (document.hidden && G && !paused && !G.over) { paused = true; show('pause'); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && G && !paused && !G.over) { paused = true; show('pause'); track('pauze/automatisch'); } });
 window.addEventListener('resize', layout);
 
 /* ---------- bonus: Piet klimt (pixel game, bought once for KL_COST pepernoten) ---------- */
@@ -931,6 +952,7 @@ function kPay(n, big){
 }
 function kTimeUp(){
   K.over = true; kTip(''); sfx.kFall();
+  track('klim/tijd-op', `hoogte ${K.top} van ${KL_LEV}, +${K.earned} pepernoten, ${K.jumps} sprongen, ${K.falls} keer gevallen`);
   $('#kWinH').textContent = 'De tijd is op!';
   $('#kWinTxt').innerHTML = `Piet kwam tot hoogte <b>${K.top}</b> van de ${KL_LEV}.<br>` +
     (K.earned ? `Je verdiende <b>${K.earned}</b> pepernoten.` : 'Probeer het nog een keer!');
@@ -967,6 +989,7 @@ function kWin(){
   K.won = true; K.wonT = 0; sfx.kWin(); kTip('');
   const t = Math.round(K.t), rec = !S.klim.best || t < S.klim.best;
   S.klim.wins++; if (rec) S.klim.best = t; save();
+  track('klim/dak-bereikt', `${t} s, +${K.earned} pepernoten, ${K.jumps} sprongen, ${K.falls} keer gevallen`);
   for (let i = 0; i < 70; i++) K.conf.push({x:K.P.x + rnd(-6, 6), y:K.P.y + 10, vx:rnd(-60, 60), vy:rnd(60, 150),
     c:pick(['#f3b53f', '#d23a2e', '#6b2a63', '#fff4e6', '#b5793a', '#7fd0ff']), life:rnd(1.4, 2.6)});
   const fmt = kFmt; $('#kWinH').textContent = 'Bovenop het dak!';
