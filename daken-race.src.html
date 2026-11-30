@@ -580,7 +580,7 @@ function endNight(){
     $('#endStars').innerHTML = [0, 1, 2].map(i => STAR(i < stars)).join('');
     $('#endTxt').innerHTML = `<b>${d} van de ${n}</b> pakjes zijn door de goede schoorsteen gegaan.` + (G.best >= 3 ? ` Langste reeks: <b>${G.best} op rij</b>.` : '');
     $('#endEarn').textContent = `+${G.earned} pepernoten`;
-    if (!S.klim.own && S.pn >= KL_COST && S.pn - G.earned < KL_COST) $('#endTxt').innerHTML += `<br><b>Je hebt ${KL_COST} pepernoten!</b> Thuis kun je nu de bonus kopen.`;
+    if (S.pn >= KL_COST && S.pn - G.earned < KL_COST) $('#endTxt').innerHTML += `<br><b>Je hebt ${KL_COST} pepernoten!</b> Thuis kun je nu Piet klimt spelen.`;
     const m = [...G.miss.values()];
     $('#missBox').style.display = m.length ? '' : 'none';
     $('#miss').innerHTML = m.map(x => `<span>${x}</span>`).join('');
@@ -934,10 +934,16 @@ function kTimeUp(){
   $('#kWinH').textContent = 'De tijd is op!';
   $('#kWinTxt').innerHTML = `Piet kwam tot hoogte <b>${K.top}</b> van de ${KL_LEV}.<br>` +
     (K.earned ? `Je verdiende <b>${K.earned}</b> pepernoten.` : 'Probeer het nog een keer!');
+  kEndBtns();
   setTimeout(() => { if (K && K.over) $('#kWin').classList.add('on'); }, 900);
 }
+function kPayRound(){ if (S.pn < KL_COST) return false; S.pn -= KL_COST; save(); return true; }
+function kEndBtns(){
+  const ok = S.pn >= KL_COST, b = $('#kAgain');
+  b.style.display = ok ? '' : 'none'; b.textContent = `Nog een keer voor ${KL_COST}`;
+  if (!ok) $('#kWinTxt').innerHTML += `<br>Voor een nieuw potje heb je ${KL_COST} pepernoten nodig. Je hebt er nu <b>${S.pn}</b>.`;
+}
 function kOpen(){
-  if (!S.klim.own) return;
   if (document.activeElement) document.activeElement.blur();
   show(null); $('#klim').classList.add('on'); kLayout(); kReset();
   cancelAnimationFrame(kRaf); kLast = performance.now(); kRaf = requestAnimationFrame(kFrame);
@@ -967,6 +973,7 @@ function kWin(){
   $('#kWinTxt').innerHTML = `Piet staat bovenop het hoge huis! Tijd: <b>${fmt(t)}</b>.<br>Je verdiende <b>${K.earned}</b> pepernoten.<br>` +
     (K.falls ? `Hij viel ${K.falls} keer naar beneden.` : 'Hij is geen één keer gevallen!') +
     (rec && S.klim.wins > 1 ? ' <b>Nieuw record!</b>' : S.klim.wins > 1 ? ` Record: ${fmt(S.klim.best)}.` : '');
+  kEndBtns();
   setTimeout(() => { if (K && K.won) $('#kWin').classList.add('on'); }, 1700);
 }
 function kStep(dt){
@@ -1054,28 +1061,25 @@ sfx.kWin = () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, .13,
 
 const LOCK = '<svg class="lk" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>';
 function renderBonus(){
-  const pn = S.pn; let act = '', sub = `${KL_TIME / 60} min springen · plank ${KL_PLANK}, balkon ${KL_BALC} pepernoten`;
-  if (S.klim.own) act = `<button class="kbtn" data-k="play">Spelen</button>`;
-  else if (kConfirm) { sub = `<span class="kq">${KL_COST} pepernoten uitgeven? Je houdt er ${pn - KL_COST} over.</span>`; act = `<div class="kask"><button class="kbtn" data-k="yes">Ja, kopen</button><button class="kbtn no" data-k="no">Nee</button></div>`; }
-  else if (pn >= KL_COST) { sub = `<span class="kq">Je kunt hem kopen voor ${KL_COST} pepernoten!</span>`; act = `<button class="kbtn gold" data-k="buy">${LOCK}Kopen</button>`; }
-  else sub = `<div class="kprog"><span class="pb"><i style="width:${(pn / KL_COST * 100).toFixed(1)}%"></i></span><span>${LOCK}Nog ${KL_COST - pn} pepernoten sparen</span></div>`;
+  const pn = S.pn; let act = '', sub;
+  if (pn >= KL_COST && kConfirm) { sub = `<span class="kq">${KL_COST} pepernoten uitgeven voor een potje? Je houdt er ${pn - KL_COST} over.</span>`; act = `<div class="kask"><button class="kbtn" data-k="yes">Ja, spelen</button><button class="kbtn no" data-k="no">Nee</button></div>`; }
+  else if (pn >= KL_COST) { sub = `<span>${KL_TIME / 60} min springen · een potje kost ${KL_COST} pepernoten</span>`; act = `<button class="kbtn" data-k="play">Spelen</button>`; }
+  else sub = `<div class="kprog"><span class="pb"><i style="width:${(pn / KL_COST * 100).toFixed(1)}%"></i></span><span>${LOCK}Nog ${KL_COST - pn} pepernoten sparen voor een potje</span></div>`;
   if (sub[0] !== '<') sub = `<span>${sub}</span>`;
   $('#bonus').innerHTML = `<img class="pix" src="${kThumb}" alt=""><div class="ktx"><b>Bonus: Piet klimt</b>${sub}</div>${act}`;
 }
 $('#bonus').addEventListener('click', e => {
   const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k;
-  if (k === 'play') kOpen();
-  else if (k === 'buy') { kConfirm = true; renderBonus(); }
+  if (k === 'play') { kConfirm = true; renderBonus(); }
   else if (k === 'no') { kConfirm = false; renderBonus(); }
   else if (k === 'yes') {
     kConfirm = false;
-    if (!S.klim.own && S.pn >= KL_COST) { S.pn -= KL_COST; S.klim.own = true; save(); sfx.combo(); }
-    renderHome();
+    if (kPayRound()) { sfx.combo(); kOpen(); } else renderHome();
   }
 });
 $('#klim').addEventListener('pointerdown', e => { if (e.target.closest('button') || !K || K.won) return; e.preventDefault(); kJump(); });
 $('#kStop').addEventListener('click', kClose);
-$('#kAgain').addEventListener('click', () => { kReset(); kLast = performance.now(); });
+$('#kAgain').addEventListener('click', () => { if (!kPayRound()) return; sfx.combo(); kReset(); kLast = performance.now(); });
 $('#kHome').addEventListener('click', kClose);
 document.addEventListener('keydown', e => {
   if (!K) return;
