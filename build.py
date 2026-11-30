@@ -29,7 +29,7 @@ assert '"__ASSETS__"' in src
 out = src.replace('"__ASSETS__"', json.dumps(assets, separators=(',', ':')))
 # GoatCounter (cookieless analytics) goes into the GitHub Pages build only, never the artifact.
 # Set GC_CODE to the site code from https://<code>.goatcounter.com; empty = no analytics.
-GC_CODE = ''
+GC_CODE = 'annpochinok'
 page = out
 if GC_CODE:
     tag = f'<script data-goatcounter="https://{GC_CODE}.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>\n'
