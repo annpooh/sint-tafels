@@ -137,12 +137,15 @@ h2{margin:0 0 6px;font-size:17px;font-weight:800;color:var(--muted);letter-spaci
 .alt{background:var(--cream);color:var(--ink);border:3px solid var(--line);border-radius:18px;padding:8px 16px 4px;font-weight:800;font-size:clamp(20px,4.4vw,26px);width:100%}
 .btns{display:flex;gap:10px}
 .btns>*{flex:1}
-.foot{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:700;color:var(--muted);flex-wrap:wrap}
-.hpn{display:inline-flex;align-items:center;gap:8px;margin-top:12px;background:var(--paper);color:var(--muted);border-radius:999px;padding:4px 16px 4px 6px;font-weight:700;font-size:clamp(15px,2.6vw,18px);box-shadow:0 3px 0 rgba(0,0,0,.2)}
+.hrow{display:flex;align-items:center;gap:8px;margin-top:12px}
+.hpn{display:inline-flex;align-items:center;gap:8px;background:var(--paper);color:var(--muted);border-radius:999px;padding:4px 16px 4px 6px;font-weight:700;font-size:clamp(15px,2.6vw,18px);box-shadow:0 3px 0 rgba(0,0,0,.2)}
 .hpn{white-space:nowrap}
 .hpn img{height:34px;width:auto}
 .hpn b{color:var(--ink);font-size:1.45em;line-height:1;margin-top:2px}
-.snd{background:#fff;border:2px solid var(--line);border-radius:999px;padding:4px 14px 1px;font-weight:700;font-size:15px}
+.snd{flex:none;width:42px;height:42px;display:grid;place-items:center;padding:0;background:var(--paper);color:var(--ink);border:0;border-radius:50%;box-shadow:0 3px 0 rgba(0,0,0,.2);cursor:pointer}
+.snd svg{width:24px;height:24px}
+.snd.off{color:var(--muted)}
+.snd:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.2)}
 .stars{display:flex;gap:6px;margin-top:8px}
 .stars svg{width:44px;height:44px}
 .big{font-size:clamp(20px,4.4vw,26px);font-weight:700;line-height:1.3;margin:0}
@@ -229,7 +232,10 @@ h2{margin:0 0 6px;font-size:17px;font-weight:800;color:var(--muted);letter-spaci
       <header class="withart">
         <h1>Daken-race</h1>
         <p>Ren over de daken en gooi de pakjes door de goede schoorsteen!</p>
-        <div class="hpn"><img id="footPn" alt=""><b id="pnTotal">0</b> pepernoten<span class="wide"> gespaard</span></div>
+        <div class="hrow">
+          <div class="hpn"><img id="footPn" alt=""><b id="pnTotal">0</b> pepernoten<span class="wide"> gespaard</span></div>
+          <button class="snd" id="sndBtn" aria-label="Geluid"></button>
+        </div>
         <img class="art" id="homeArt" alt="">
       </header>
       <div class="cbody">
@@ -251,9 +257,6 @@ h2{margin:0 0 6px;font-size:17px;font-weight:800;color:var(--muted);letter-spaci
         </div>
         <button class="go" id="goBtn"><img id="goIco" alt="">Start de nacht!</button>
         <div class="bonus" id="bonus"></div>
-        <div class="foot">
-          <button class="snd" id="sndBtn"></button>
-        </div>
       </div>
     </div>
   </section>
@@ -726,7 +729,13 @@ function renderHome(){
   $('#modes').innerHTML = [['oef', 'piet_read', 'Oefenen', 'Piet wacht op jou'], ['race', 'horse', 'Race', 'Steeds sneller!']]
     .map(([m, img, b, s]) => `<button class="mode${S.mode === m ? ' on' : ''}" data-m="${m}"><img src="${A[img].src}" alt=""><div><b>${b}</b><span>${s}</span></div></button>`).join('');
   $('#pnTotal').textContent = S.pn;
-  $('#sndBtn').textContent = S.sound ? 'Geluid: aan' : 'Geluid: uit';
+  const sb = $('#sndBtn');
+  sb.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>${S.sound
+    ? '<path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/>'
+    : '<path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/>'}</svg>`;
+  sb.classList.toggle('off', !S.sound);
+  sb.setAttribute('aria-pressed', S.sound);
+  sb.title = S.sound ? 'Geluid aan' : 'Geluid uit';
   renderBonus();
 }
 $('#pieten').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (!b) return; S.piet = b.dataset.p; pietEl.src = A[S.piet].src; save(); layout(); renderHome(); });
